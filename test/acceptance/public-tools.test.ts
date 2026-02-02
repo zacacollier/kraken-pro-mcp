@@ -100,4 +100,146 @@ describe('Public Tools Acceptance Tests', () => {
 			expect(assetLines[0]).toMatch(/- \w+ \([^)]+\): \d+ decimals, display: \d+/)
 		})
 	})
+
+	describe('get_tradable_pairs', () => {
+		it('should return a list of tradable asset pairs', async () => {
+			await krakenRateLimiter.throttle()
+
+			const result = await handleTool('get_tradable_pairs', {})
+
+			expect(result).toHaveProperty('content')
+			expect(result.content).toHaveLength(1)
+			expect(result.content[0]).toHaveProperty('type', 'text')
+
+			const text = result.content[0].text
+			expect(text).toMatch(/Tradable Asset Pairs:/)
+			expect(text).toMatch(/more pairs$/m)
+			expect(text).not.toMatch(/^Error:/)
+
+			// Should list at least one pair with the expected format
+			const lines = text.split('\n')
+			const pairLines = lines.filter(line => line.startsWith('- '))
+			expect(pairLines.length).toBeGreaterThan(0)
+			expect(pairLines[0]).toMatch(/- \w+ \([^)]+\): status=\w+, fees=/)
+		})
+
+		it('should return specific pair info when pair is provided', async () => {
+			await krakenRateLimiter.throttle()
+
+			const result = await handleTool('get_tradable_pairs', { pair: 'XBTUSD' })
+
+			expect(result).toHaveProperty('content')
+			expect(result.content).toHaveLength(1)
+			expect(result.content[0]).toHaveProperty('type', 'text')
+
+			const text = result.content[0].text
+			expect(text).toMatch(/Tradable Asset Pairs:/)
+			expect(text).not.toMatch(/^Error:/)
+		})
+	})
+
+	describe('get_ohlc_data', () => {
+		it('should return OHLC data for XBTUSD with default interval', async () => {
+			await krakenRateLimiter.throttle()
+
+			const result = await handleTool('get_ohlc_data', { pair: 'XBTUSD' })
+
+			expect(result).toHaveProperty('content')
+			expect(result.content).toHaveLength(1)
+			expect(result.content[0]).toHaveProperty('type', 'text')
+
+			const text = result.content[0].text
+			expect(text).toMatch(/OHLC Data for XBTUSD/)
+			expect(text).toMatch(/Open=\$\d+\.?\d*/)
+			expect(text).toMatch(/High=\$\d+\.?\d*/)
+			expect(text).toMatch(/Low=\$\d+\.?\d*/)
+			expect(text).toMatch(/Close=\$\d+\.?\d*/)
+			expect(text).not.toMatch(/^Error:/)
+		})
+
+		it('should return OHLC data with custom interval', async () => {
+			await krakenRateLimiter.throttle()
+
+			const result = await handleTool('get_ohlc_data', { interval: 1440, pair: 'ETHUSD' })
+
+			expect(result).toHaveProperty('content')
+			expect(result.content).toHaveLength(1)
+			expect(result.content[0]).toHaveProperty('type', 'text')
+
+			const text = result.content[0].text
+			expect(text).toMatch(/OHLC Data for ETHUSD/)
+			expect(text).toMatch(/1440min interval/)
+			expect(text).not.toMatch(/^Error:/)
+		})
+	})
+
+	describe('get_order_book', () => {
+		it('should return order book for XBTUSD', async () => {
+			await krakenRateLimiter.throttle()
+
+			const result = await handleTool('get_order_book', { pair: 'XBTUSD' })
+
+			expect(result).toHaveProperty('content')
+			expect(result.content).toHaveLength(1)
+			expect(result.content[0]).toHaveProperty('type', 'text')
+
+			const text = result.content[0].text
+			expect(text).toMatch(/Order Book for XBTUSD/)
+			expect(text).toMatch(/Top \d+ Asks/)
+			expect(text).toMatch(/Top \d+ Bids/)
+			expect(text).toMatch(/Spread: \$\d+\.?\d*/)
+			expect(text).not.toMatch(/^Error:/)
+		})
+
+		it('should return order book with custom count', async () => {
+			await krakenRateLimiter.throttle()
+
+			const result = await handleTool('get_order_book', { count: 10, pair: 'ETHUSD' })
+
+			expect(result).toHaveProperty('content')
+			expect(result.content).toHaveLength(1)
+			expect(result.content[0]).toHaveProperty('type', 'text')
+
+			const text = result.content[0].text
+			expect(text).toMatch(/Order Book for ETHUSD/)
+			expect(text).not.toMatch(/^Error:/)
+		})
+	})
+
+	describe('get_recent_trades', () => {
+		it('should return recent trades for XBTUSD', async () => {
+			await krakenRateLimiter.throttle()
+
+			const result = await handleTool('get_recent_trades', { pair: 'XBTUSD' })
+
+			expect(result).toHaveProperty('content')
+			expect(result.content).toHaveLength(1)
+			expect(result.content[0]).toHaveProperty('type', 'text')
+
+			const text = result.content[0].text
+			expect(text).toMatch(/Recent Trades for XBTUSD/)
+			expect(text).toMatch(/BUY|SELL/)
+			expect(text).toMatch(/\$\d+\.?\d*/)
+			expect(text).not.toMatch(/^Error:/)
+		})
+	})
+
+	describe('get_recent_spreads', () => {
+		it('should return recent spreads for XBTUSD', async () => {
+			await krakenRateLimiter.throttle()
+
+			const result = await handleTool('get_recent_spreads', { pair: 'XBTUSD' })
+
+			expect(result).toHaveProperty('content')
+			expect(result.content).toHaveLength(1)
+			expect(result.content[0]).toHaveProperty('type', 'text')
+
+			const text = result.content[0].text
+			expect(text).toMatch(/Recent Spreads for XBTUSD/)
+			expect(text).toMatch(/Bid: \$\d+\.?\d*/)
+			expect(text).toMatch(/Ask: \$\d+\.?\d*/)
+			expect(text).toMatch(/Spread: \$\d+\.?\d*/)
+			expect(text).not.toMatch(/^Error:/)
+		})
+	})
 })
